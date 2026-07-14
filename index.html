@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#faf9f5">
+  <title>행운 번호 추첨기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="top-nav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="presentation" focusable="false">
+          <path d="M12 3v18M3 12h18M5.8 5.8l12.4 12.4M18.2 5.8 5.8 18.2" />
+        </svg>
+      </span>
+      <div>
+        <p>Lucky Draw</p>
+        <span>행운 번호 추첨기</span>
+      </div>
+    </div>
+    <a class="nav-link" href="#history">기록 보기</a>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero-band">
+      <div class="hero-copy">
+        <p class="eyebrow">Lotto • Random • Fresh draw</p>
+        <h1>오늘의 번호를<br>조용하고 아름답게 뽑아보세요.</h1>
+        <p class="lede">
+          1부터 45까지의 숫자 중에서 중복 없이 6개를 추첨합니다.
+          여러 게임을 한 번에 뽑고, 기록도 남겨둘 수 있어요.
+        </p>
+
+        <div class="hero-actions">
+          <a class="button-secondary" href="#draw-panel">지금 추첨하기</a>
+          <span class="hero-note">랜덤 추첨은 `crypto` 기반 난수를 사용합니다.</span>
+        </div>
+      </div>
+
+      <aside class="hero-visual" aria-hidden="true">
+        <div class="hero-visual-card">
+          <div class="hero-visual-top">
+            <span class="badge-coral">LIVE</span>
+            <span class="status-chip"><i></i> 준비됨</span>
+          </div>
+          <div class="code-window">
+            <div class="code-line"><span>// draw</span> 6 unique numbers from 1..45</div>
+            <div class="code-line"><span>// sort</span> optional ascending view</div>
+            <div class="code-line"><span>// history</span> latest 8 rounds saved locally</div>
+          </div>
+          <div class="mini-balls" aria-hidden="true">
+            <span class="ball yellow">7</span>
+            <span class="ball blue">13</span>
+            <span class="ball red">21</span>
+            <span class="ball gray">34</span>
+            <span class="ball green">45</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="draw-panel" class="draw-panel" aria-labelledby="draw-title">
+      <div class="section-head">
+        <div>
+          <p class="section-step">01</p>
+          <h2 id="draw-title">몇 게임을 뽑을까요?</h2>
+        </div>
+        <p class="section-copy">게임 수를 선택한 뒤 추첨 버튼을 눌러보세요.</p>
+      </div>
+
+      <div class="draw-toolbar">
+        <div class="game-picker" role="group" aria-label="게임 수 선택">
+          <button type="button" data-count="1" class="active">1</button>
+          <button type="button" data-count="2">2</button>
+          <button type="button" data-count="3">3</button>
+          <button type="button" data-count="4">4</button>
+          <button type="button" data-count="5">5</button>
+        </div>
+        <button type="button" id="sortButton" class="button-secondary-on-dark" disabled>오름차순</button>
+      </div>
+
+      <div id="results" class="results" aria-live="polite">
+        <div class="empty-state">
+          <div class="orbit">
+            <span>45</span>
+          </div>
+          <p>아직 추첨된 번호가 없어요.</p>
+          <small>아래 버튼을 눌러 첫 번째 조합을 만나보세요.</small>
+        </div>
+      </div>
+
+      <div class="draw-actions">
+        <button type="button" id="drawButton" class="button-primary">
+          <span>행운 번호 뽑기</span>
+          <span aria-hidden="true">↗</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="history-section" id="history">
+      <div class="section-head">
+        <div>
+          <p class="section-step">02</p>
+          <h2>최근 추첨 기록</h2>
+        </div>
+        <button type="button" id="clearButton" class="text-link" hidden>기록 지우기</button>
+      </div>
+
+      <div id="historyList" class="history-list">
+        <p class="history-empty">저장된 추첨 기록이 없습니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>행운은 랜덤, 분위기는 따뜻하게.</p>
+    <span>로컬 저장소에 최근 8회 기록을 보관합니다.</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
