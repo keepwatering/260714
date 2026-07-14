@@ -4,11 +4,16 @@ const drawButton = document.querySelector('#drawButton');
 const sortButton = document.querySelector('#sortButton');
 const historyList = document.querySelector('#historyList');
 const clearButton = document.querySelector('#clearButton');
+const drawButtonLabel = drawButton.querySelector('span');
+
+const HISTORY_CACHE_KEY = 'lucky-draw-history-cache';
+const API_ENDPOINT = '/api/draws';
 
 let gameCount = 1;
 let currentGames = [];
 let ascending = true;
-let history = JSON.parse(localStorage.getItem('lucky-draw-history') || '[]');
+let history = JSON.parse(localStorage.getItem(HISTORY_CACHE_KEY) || '[]');
+let isSaving = false;
 
 function secureRandom(max) {
   if (window.crypto?.getRandomValues) {
@@ -52,6 +57,14 @@ function formatTime(date) {
   }).format(date);
 }
 
+function normalizeHistoryItem(item) {
+  return {
+    id: item.id ?? (globalThis.crypto?.randomUUID?.() ?? String(Date.now())),
+    games: item.games,
+    time: item.created_at || item.time,
+  };
+}
+
 function renderGames() {
   results.innerHTML = currentGames.map((game, gameIndex) => {
     const numbers = ascending ? [...game].sort((a, b) => a - b) : [...game];
@@ -80,9 +93,56 @@ function renderHistory() {
     <div class="history-item">
       <span class="history-index">#${String(history.length - index).padStart(2, '0')}</span>
       <span class="history-numbers">${item.games.map((game) => game.join(' · ')).join(' / ')}</span>
-      <time class="history-time">${item.time}</time>
+      <time class="history-time">${formatTime(new Date(item.time))}</time>
     </div>
   `).join('');
+}
+
+function persistHistoryCache() {
+  localStorage.setItem(HISTORY_CACHE_KEY, JSON.stringify(history));
+}
+
+async function loadHistory() {
+  try {
+    const response = await fetch(API_ENDPOINT);
+    if (!response.ok) throw new Error('Failed to load draws');
+    const data = await response.json();
+    history = data.map(normalizeHistoryItem);
+    persistHistoryCache();
+  } catch (error) {
+    history = JSON.parse(localStorage.getItem(HISTORY_CACHE_KEY) || '[]');
+  }
+
+  renderHistory();
+}
+
+async function saveHistory(games) {
+  const response = await fetch(API_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ games }),
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to save draw');
+  }
+
+  const saved = normalizeHistoryItem(await response.json());
+  history = [saved, ...history].slice(0, 8);
+  persistHistoryCache();
+  renderHistory();
+}
+
+async function clearHistoryOnServer() {
+  const response = await fetch(API_ENDPOINT, {
+    method: 'DELETE',
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to clear draws');
+  }
 }
 
 picker.addEventListener('click', (event) => {
@@ -96,17 +156,35 @@ picker.addEventListener('click', (event) => {
 });
 
 drawButton.addEventListener('click', () => {
+  if (isSaving) return;
+
   currentGames = Array.from({ length: gameCount }, drawGame);
   ascending = true;
   sortButton.textContent = '오름차순';
   sortButton.disabled = false;
   renderGames();
 
-  const time = formatTime(new Date());
-  history.unshift({ games: currentGames, time });
-  history = history.slice(0, 8);
-  localStorage.setItem('lucky-draw-history', JSON.stringify(history));
-  renderHistory();
+  isSaving = true;
+  drawButton.disabled = true;
+  drawButtonLabel.textContent = '저장 중...';
+
+  saveHistory(currentGames)
+    .catch(() => {
+      const fallback = {
+        id: globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
+        games: currentGames,
+        time: new Date().toISOString(),
+      };
+
+      history = [fallback, ...history].slice(0, 8);
+      persistHistoryCache();
+      renderHistory();
+    })
+    .finally(() => {
+      isSaving = false;
+      drawButton.disabled = false;
+      drawButtonLabel.textContent = '행운 번호 뽑기';
+    });
 });
 
 sortButton.addEventListener('click', () => {
@@ -115,10 +193,16 @@ sortButton.addEventListener('click', () => {
   renderGames();
 });
 
-clearButton.addEventListener('click', () => {
+clearButton.addEventListener('click', async () => {
+  try {
+    await clearHistoryOnServer();
+  } catch (error) {
+    // If the API is unavailable, fall back to clearing the local cache so the UI still behaves.
+  }
+
   history = [];
-  localStorage.removeItem('lucky-draw-history');
+  localStorage.removeItem(HISTORY_CACHE_KEY);
   renderHistory();
 });
 
-renderHistory();
+loadHistory();
