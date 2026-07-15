@@ -15,6 +15,17 @@ let ascending = true;
 let history = JSON.parse(localStorage.getItem(HISTORY_CACHE_KEY) || '[]');
 let isSaving = false;
 
+function trackDrawClick() {
+  if (typeof window.gtag !== 'function') return;
+
+  window.gtag('event', 'lotto_draw_click', {
+    event_category: 'engagement',
+    event_label: 'draw_button',
+    game_count: gameCount,
+    sort_mode: ascending ? 'ascending' : 'draw_order',
+  });
+}
+
 function secureRandom(max) {
   if (window.crypto?.getRandomValues) {
     const range = 0x100000000;
@@ -158,6 +169,7 @@ picker.addEventListener('click', (event) => {
 drawButton.addEventListener('click', () => {
   if (isSaving) return;
 
+  trackDrawClick();
   currentGames = Array.from({ length: gameCount }, drawGame);
   ascending = true;
   sortButton.textContent = '오름차순';
